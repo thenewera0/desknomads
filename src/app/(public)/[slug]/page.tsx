@@ -384,6 +384,14 @@ export default async function ArticlePage({
         year: "numeric",
       })
     : "";
+  // Show "Updated" when the article was meaningfully revised after publishing
+  // (e.g. by the refresh engine) — readers and Google both value freshness.
+  const updatedMs = Date.parse(article.updatedAt || "");
+  const publishedMs = Date.parse(article.publishedAt || "");
+  const updatedDate =
+    updatedMs && publishedMs && updatedMs - publishedMs > 3 * 86400_000
+      ? new Date(updatedMs).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+      : "";
 
   const siteUrl = getSiteUrl();
   const articleUrl = `${siteUrl}/${article.slug}`;
@@ -492,7 +500,11 @@ export default async function ArticlePage({
 
               <span className="flex items-center gap-1.5">
                 <CalendarBlank size={14} weight="light" />
-                {publishedDate}
+                {updatedDate ? (
+                  <time dateTime={article.updatedAt}>Updated {updatedDate}</time>
+                ) : (
+                  <time dateTime={article.publishedAt || undefined}>{publishedDate}</time>
+                )}
               </span>
 
               <span className="flex items-center gap-1.5">

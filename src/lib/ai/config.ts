@@ -36,6 +36,38 @@ export const ENGINE_DEFAULTS = {
   discoverHourIST: 6,
 } as const;
 
+// ─── Editorial quality gate (see editor.ts) ─────────────────────
+export const QUALITY_GATE = {
+  /** Drafts scoring below this get one revision pass with the editor's fixes. */
+  reviseBelow: 80,
+  /** Minimum editorial score to auto-publish; below → review queue. */
+  publishAt: 70,
+} as const;
+
+// ─── Content refresh (see refresh.ts) ───────────────────────────
+export const REFRESH = {
+  /** Articles refreshed per run. */
+  perRun: 2,
+  /** Only pages Google already shows: avg position within this band… */
+  minPosition: 4,
+  maxPosition: 40,
+  /** …with at least this many impressions in the GSC window. */
+  minImpressions: 5,
+  /** Don't touch an article refreshed/updated more recently than this. */
+  cooldownDays: 21,
+} as const;
+
+/** Bare hostname of the live site (no www), for internal-link detection. */
+export function getSiteHost(): string {
+  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://www.desknomads.store";
+  try {
+    const host = new URL(base).hostname.replace(/^www\./, "");
+    return host.includes("desknomads.shop") ? "desknomads.store" : host;
+  } catch {
+    return "desknomads.store";
+  }
+}
+
 // ─── Content categories (from spec) ─────────────────────────────
 export const CATEGORIES = [
   "AI Tools",

@@ -1,0 +1,42 @@
+name: AI Content — Refresh
+
+# Rewrites articles Google already shows on pages 1-4 (avg position 4-40) around
+# the real queries they rank for, replacing the live version only when the new
+# one scores higher on the editorial gate. Tue + Fri, 11:00 IST (05:30 UTC).
+on:
+  schedule:
+    - cron: "30 5 * * 2,5"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ai-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Refresh striking-distance articles
+        run: npx --yes tsx scripts/cron.ts refresh
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          LEVIATHAN_API_KEY: ${{ secrets.LEVIATHAN_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL || 'https://www.desknomads.store' }}
+          NEXT_PUBLIC_SITE_NAME: ${{ secrets.NEXT_PUBLIC_SITE_NAME }}
+          GSC_SITE_URL: ${{ secrets.GSC_SITE_URL || 'sc-domain:desknomads.store' }}
+          GSC_CLIENT_EMAIL: ${{ secrets.GSC_CLIENT_EMAIL || secrets.FIREBASE_CLIENT_EMAIL }}
+          GSC_PRIVATE_KEY: ${{ secrets.GSC_PRIVATE_KEY || secrets.FIREBASE_PRIVATE_KEY }}

@@ -9,14 +9,15 @@
  * Failsafe: any stage failure is logged and the article is never published
  * incomplete — it is saved as a draft (review queue) instead.
  */
-import { MODELS, getGscSiteUrl } from "./config";
+import { MODELS, QUALITY_GATE, getGscSiteUrl } from "./config";
 import { EngineError } from "./config";
 import { querySearchAnalytics, defaultWindow, urlToSlug } from "./search-console";
 import { gatherSignals, synthesizeOpportunities } from "./trends";
 import { scoreOpportunities } from "./scoring";
 import { gatherResearch } from "./research";
 import { createContentPlan, toSlug } from "./planner";
-import { generateArticle } from "./writer";
+import { generateArticle, countWords } from "./writer";
+import { editorialPass } from "./editor";
 import {
   ensureHeadingIds,
   extractToc,
@@ -126,14 +127,20 @@ export async function generateArticleFromOpportunity(
   const settings = await getEngineSettings();
 
   try {
-    // 1. Research
+    // 0. Cheap duplicate check on the working title before spending on research.
+    const earlySlug = toSlug(opp.title);
+    if (earlySlug && (await slugExists(earlySlug))) {
+      throw new EngineError("duplicate", `Topic already covered by /${earlySlug}; skipped`);
+    }
+
+    // 1. Research (SERP coverage + real user experiences + fresh facts)
     const research = await gatherResearch(opp.topic, opp.primaryKeyword);
     await log("generate.research", "info", `Collected ${research.sources.length} sources`, {
       opportunityId: opp.id,
     });
 
     // 2. Plan
-    const plan = await createContentPlan(opp, research.summary);
+    const plan = await createContentPlan(opp, research);
 
     // A slug collision means we already cover this topic. Previously the engine
     // appended a random suffix (e.g. "-doaj") and published anyway, creating
@@ -153,17 +160,21 @@ export async function generateArticleFromOpportunity(
     const written = await generateArticle(plan, research, opp.category, {
       minWords: settings.minWordCount,
     });
-    if (written.wordCount < settings.minWordCount) {
-      await log(
-        "generate.write",
-        "warning",
-        `Word count ${written.wordCount} below minimum ${settings.minWordCount}`,
-        { opportunityId: opp.id }
-      );
-    }
+
+    // 3b. Editorial quality gate: strip invented links, grade, revise once if weak.
+    const edited = await editorialPass(written.contentHtml, plan, research);
+    const wordCount = countWords(edited.html);
+    await log(
+      "generate.editor",
+      edited.review.score >= QUALITY_GATE.publishAt ? "success" : "warning",
+      `Quality ${edited.review.score}/100${edited.revised ? " (revised)" : ""}, ${wordCount} words (target ${plan.targetWords}), ` +
+        `${edited.removedLinks} invented link(s) removed — ${JSON.stringify(edited.review.breakdown)}` +
+        (edited.review.fixes.length ? ` | open issues: ${edited.review.fixes.slice(0, 3).join("; ")}` : ""),
+      { opportunityId: opp.id }
+    );
 
     // 4. SEO structure: heading ids + TOC
-    let html = ensureHeadingIds(written.contentHtml);
+    let html = ensureHeadingIds(edited.html);
     const toc = extractToc(html);
 
     // 5. Internal links
@@ -208,7 +219,7 @@ export async function generateArticleFromOpportunity(
       seoTitle: plan.seoTitle,
       metaDescription: plan.metaDescription,
       primaryKeyword: plan.primaryKeyword,
-      wordCount: written.wordCount,
+      wordCount: wordCount,
       faqCount: written.faqs.length,
       internalLinkCount: linked.links.length,
       hasImage: !!featuredImage,
@@ -217,8 +228,9 @@ export async function generateArticleFromOpportunity(
 
     // 10. Decide publish vs review (failsafe)
     const meetsConfidence = fact.confidence >= settings.minFactCheckConfidence;
+    const meetsQuality = edited.review.score >= QUALITY_GATE.publishAt;
     const hasImage = !!featuredImage;
-    const shouldPublish = options.autoPublish && meetsConfidence && hasImage;
+    const shouldPublish = options.autoPublish && meetsConfidence && meetsQuality && hasImage;
     const status: "published" | "draft" = shouldPublish ? "published" : "draft";
 
     const authorId = await ensureDefaultAuthor();
@@ -237,8 +249,8 @@ export async function generateArticleFromOpportunity(
       status,
       publishedAt: status === "published" ? nowIso : null,
       scheduledAt: null,
-      readingTime: Math.max(1, Math.ceil(written.wordCount / 250)),
-      wordCount: written.wordCount,
+      readingTime: Math.max(1, Math.ceil(wordCount / 250)),
+      wordCount: wordCount,
       seoTitle: plan.seoTitle,
       seoDescription: plan.metaDescription,
       canonicalUrl: canonicalFor(slug),
@@ -262,7 +274,7 @@ export async function generateArticleFromOpportunity(
     await log(
       "generate",
       "success",
-      `${status === "published" ? "Published" : "Saved to review queue"}: ${slug} (${written.wordCount} words, SEO ${seoScore}, confidence ${fact.confidence})`,
+      `${status === "published" ? "Published" : "Saved to review queue"}: ${slug} (${wordCount} words, quality ${edited.review.score}, SEO ${seoScore}, confidence ${fact.confidence})`,
       { opportunityId: opp.id, articleId, durationMs: Date.now() - started }
     );
 
@@ -271,7 +283,7 @@ export async function generateArticleFromOpportunity(
       slug,
       status: status === "published" ? "published" : "review",
       factCheckConfidence: fact.confidence,
-      wordCount: written.wordCount,
+      wordCount: wordCount,
       seoScore,
     };
   } catch (err) {

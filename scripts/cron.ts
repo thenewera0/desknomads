@@ -7,10 +7,12 @@
  *   npx tsx scripts/cron.ts discover      # scan + score topic opportunities
  *   npx tsx scripts/cron.ts publish       # generate + auto-publish the daily articles
  *   npx tsx scripts/cron.ts performance   # ingest Google Search Console metrics
+ *   npx tsx scripts/cron.ts refresh       # rewrite striking-distance articles (GSC-driven)
  *
  * All configuration is read from environment variables (see .env.example).
  */
 import { runDiscovery, runDailyPublish, ingestSearchConsole } from "@/lib/ai/pipeline";
+import { runContentRefresh } from "@/lib/ai/refresh";
 
 async function main() {
   const task = process.argv[2];
@@ -33,8 +35,14 @@ async function main() {
       console.log("[cron] performance result:", r);
       break;
     }
+    case "refresh": {
+      const limit = Number(process.argv[3]) || undefined;
+      const r = await runContentRefresh(limit);
+      console.log("[cron] refresh result:", r);
+      break;
+    }
     default:
-      console.error(`[cron] unknown task "${task}". Use: discover | publish | performance`);
+      console.error(`[cron] unknown task "${task}". Use: discover | publish | performance | refresh`);
       process.exit(1);
   }
 

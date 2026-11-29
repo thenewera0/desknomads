@@ -40,6 +40,8 @@ export interface QueryOptions {
   endDate: string;
   dimensions?: ("page" | "query" | "date" | "country" | "device")[];
   rowLimit?: number;
+  /** Restrict results to one exact page URL (e.g. to get a page's queries). */
+  page?: string;
 }
 
 /** Run a Search Analytics query against the configured property. */
@@ -58,6 +60,13 @@ export async function querySearchAnalytics(opts: QueryOptions): Promise<SearchAn
         endDate: opts.endDate,
         dimensions: opts.dimensions || ["page"],
         rowLimit: opts.rowLimit ?? 1000,
+        ...(opts.page
+          ? {
+              dimensionFilterGroups: [
+                { filters: [{ dimension: "page", operator: "equals", expression: opts.page }] },
+              ],
+            }
+          : {}),
       },
     });
     return res.data.rows || [];

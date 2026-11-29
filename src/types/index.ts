@@ -204,6 +204,14 @@ export interface ContentPlan {
   metaDescription: string;
   faqTopics: string[];
   outline: { heading: string; level: 2 | 3; points: string[] }[];
+  /** Length that fits the intent (a quick how-to ≠ a buyer's guide). */
+  targetWords?: number;
+  /** The concrete problem the searcher has, in their words. */
+  readerProblem?: string;
+  /** What this article offers that the current top results don't. */
+  uniqueValue?: string;
+  /** Subtopics the top-ranking pages cover that we must also cover. */
+  mustCover?: string[];
 }
 
 /** Research findings gathered before writing. */
@@ -212,6 +220,10 @@ export interface ResearchData {
   sources: { title: string; url: string; snippet: string; published?: string }[];
   statistics: string[];
   expertInsights: string[];
+  /** Subtopics/questions the current top-ranking pages cover (SERP proxy). */
+  serpCoverage?: string[];
+  /** Real user experiences, complaints and tips (forums/Reddit). */
+  userExperiences?: string[];
 }
 
 /** Result of the fact-checking layer. */
