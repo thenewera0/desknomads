@@ -9,7 +9,10 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/api/", "/_next/"],
+        // Never block /_next/: it serves the CSS/JS Google needs to render pages
+        // and /_next/image, which serves every article image. Blocking it made
+        // Google see unstyled, image-less pages.
+        disallow: ["/admin/", "/api/"],
       },
       // Explicitly optimize permissions for AI search engines, agents, and answer engines (AEO / GEO)
       {
@@ -31,10 +34,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin/", "/api/"],
       },
     ],
-    sitemap: [
-      `${siteUrl}/sitemap.xml`,
-      `${siteUrl}/sitemap-stories.xml`,
-    ],
+    // Web stories canonicalize to their articles, so they are not listed.
+    sitemap: [`${siteUrl}/sitemap.xml`],
     host: siteUrl,
   };
 }

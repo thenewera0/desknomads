@@ -114,7 +114,7 @@ export default function AdsterraAd({
               height={dSpec.height}
               className="border-0 overflow-hidden block"
               scrolling="no"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
             />
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function AdsterraAd({
               height={mSpec.height}
               className="border-0 overflow-hidden block"
               scrolling="no"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
             />
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function AdsterraAd({
             height={spec.height}
             className="border-0 overflow-hidden block"
             scrolling="no"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
           />
         </div>
       </div>

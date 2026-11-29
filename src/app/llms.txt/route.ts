@@ -57,7 +57,6 @@ ${toolsMd}
 
 ## Feeds & Machine-Readable Endpoints
 - XML Sitemap: ${siteUrl}/sitemap.xml
-- Web Stories Sitemap: ${siteUrl}/sitemap-stories.xml
 - RSS Feed: ${siteUrl}/feed.xml
 `;
 

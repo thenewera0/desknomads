@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bloggerRedirects } from "@/lib/blogger-redirects";
+import { mergeRedirects } from "@/lib/merge-redirects";
 
 /**
  * Blogger & Legacy Domain → DeskNomads Migration Redirect System.
@@ -20,11 +21,6 @@ import { bloggerRedirects } from "@/lib/blogger-redirects";
  * desknomads.blogspot.com host itself is a Blogger-level setting — see DEPLOY.md.
  */
 
-// Merged/duplicate articles → canonical article (301). Keeps SEO equity on one URL.
-const mergeRedirects: Record<string, string> = {
-  "/claude-code-vs-codex-cloud-ide-future": "/claude-code-vs-codex-cloud-ai-coding-frav",
-  "/agentic-ide-superset-claude-code-vs-code": "/claude-code-vs-codex-cloud-ai-coding-frav",
-};
 
 // Blogger label → our category slug (handles name mismatches)
 const labelAliases: Record<string, string> = {

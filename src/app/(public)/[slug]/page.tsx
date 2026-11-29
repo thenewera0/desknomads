@@ -442,10 +442,8 @@ export default async function ArticlePage({
             </span>
           </nav>
 
-          {/* Header Ad (728x90 Desktop only) */}
-          <div className="hidden md:flex justify-center mb-10 w-full">
-            <AdsterraAd format="728x90" className="!my-0" />
-          </div>
+          {/* No ad above the article: readers (and Google's page-layout signal)
+              must see the headline and first paragraph without scrolling past ads. */}
 
           {/* Article Header */}
           <header className="max-w-3xl mb-10">
@@ -530,9 +528,6 @@ export default async function ArticlePage({
 
             {/* Main Content */}
             <div className="lg:col-span-6">
-              {/* In-Article Top Banner: Below Article Introduction */}
-              <AdsterraAd format="300x250" className="mb-8" />
-
               <ArticleContent html={article.content} />
 
               {/* In-Article Bottom Banner: Near End of Article */}

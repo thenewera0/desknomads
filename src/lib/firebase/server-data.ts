@@ -5,6 +5,7 @@
 import { adminDb } from "./admin";
 import { Timestamp, type DocumentData } from "firebase-admin/firestore";
 import type { Article, Author, Category, Tool } from "@/types";
+import { isMergedSlug } from "@/lib/merge-redirects";
 
 function tsToIso(v: unknown): string | null {
   if (v instanceof Timestamp) return v.toDate().toISOString();
@@ -30,7 +31,9 @@ export function articleWordCount(d: { wordCount?: number; content?: string }): n
 }
 
 /** True when an article is substantial enough to index + surface. */
-export function isIndexable(a: { wordCount?: number; content?: string }): boolean {
+export function isIndexable(a: { wordCount?: number; content?: string; slug?: string }): boolean {
+  // Duplicates merged into another URL (301) must never be surfaced or listed.
+  if (a.slug && isMergedSlug(a.slug)) return false;
   return articleWordCount(a) >= MIN_INDEXABLE_WORDS;
 }
 
@@ -135,7 +138,17 @@ export async function getArticleCards(
   opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean } = {}
 ): Promise<Article[]> {
   const articles = await getPublishedArticlesWithCategory(opts);
-  return articles.map((a) => ({ ...a, content: "", contentJson: {} }));
+  // Cards are serialized into the page payload for client components; strip
+  // every per-article field a card never renders (the homepage ships 100 cards).
+  return articles.map((a) => ({
+    ...a,
+    content: "",
+    contentJson: {},
+    faqs: [],
+    toc: [],
+    internalLinks: [],
+    bloggerOriginalUrl: "",
+  }));
 }
 
 /** Approved directory tools, featured first. */

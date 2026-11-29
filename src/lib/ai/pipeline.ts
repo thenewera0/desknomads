@@ -135,9 +135,19 @@ export async function generateArticleFromOpportunity(
     // 2. Plan
     const plan = await createContentPlan(opp, research.summary);
 
-    // Ensure unique slug
-    let slug = plan.slug || toSlug(opp.title);
-    if (await slugExists(slug)) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    // A slug collision means we already cover this topic. Previously the engine
+    // appended a random suffix (e.g. "-doaj") and published anyway, creating
+    // near-duplicate pages that split rankings and look like scaled content to
+    // Google. Skip the topic instead. Also catch year-only variants
+    // ("foo" vs "foo-2026").
+    const slug = plan.slug || toSlug(opp.title);
+    const baseSlug = slug.replace(/-20\d\d$/, "");
+    const variants = Array.from(new Set([slug, baseSlug, `${baseSlug}-${new Date().getFullYear()}`]));
+    for (const v of variants) {
+      if (await slugExists(v)) {
+        throw new EngineError("duplicate", `Topic already covered by /${v}; skipped`);
+      }
+    }
 
     // 3. Write
     const written = await generateArticle(plan, research, opp.category, {
@@ -266,8 +276,11 @@ export async function generateArticleFromOpportunity(
     };
   } catch (err) {
     const message = err instanceof EngineError ? `[${err.stage}] ${err.message}` : String(err);
-    await updateOpportunity(opp.id, { status: "failed" });
-    await log("generate", "error", `Generation failed: ${message}`, { opportunityId: opp.id });
+    const isDuplicate = err instanceof EngineError && err.stage === "duplicate";
+    await updateOpportunity(opp.id, { status: isDuplicate ? "rejected" : "failed" });
+    await log("generate", isDuplicate ? "warning" : "error", `Generation ${isDuplicate ? "skipped" : "failed"}: ${message}`, {
+      opportunityId: opp.id,
+    });
     throw err;
   }
 }

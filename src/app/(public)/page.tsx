@@ -12,7 +12,8 @@ import { getArticleCards, getApprovedTools } from "@/lib/firebase/server-data";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "DeskNomads — AI Tools, Remote Jobs & Passive Income",
+  // absolute: skip the "%s | DeskNomads" template so the brand isn't repeated.
+  title: { absolute: "DeskNomads — AI Tools, Remote Jobs & Passive Income" },
   description:
     "Discover the best AI tools, work-from-home opportunities, automation systems, and online income strategies. Your guide to the future of work.",
   alternates: {

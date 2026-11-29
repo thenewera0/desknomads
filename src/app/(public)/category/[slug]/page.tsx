@@ -211,8 +211,9 @@ export default async function CategoryPage({
   const category = demoCategories[slug];
   if (!category) notFound();
 
-  // Real published articles for this category; fall back to the demo set.
-  let articles: typeof demoCategoryArticles = demoCategoryArticles;
+  // Real published articles only. (Never fall back to demo cards: their slugs
+  // don't exist, so they rendered as links to 404 pages.)
+  let articles: typeof demoCategoryArticles = [];
   try {
     const real = await getPublishedArticlesWithCategory({ categorySlug: slug, limit: 30 });
     if (real.length) {
@@ -278,7 +279,14 @@ export default async function CategoryPage({
           </div>
 
           {/* Animated Grid */}
-          <AnimatedArticleGrid articles={articles} />
+          {articles.length > 0 ? (
+            <AnimatedArticleGrid articles={articles} />
+          ) : (
+            <p className="py-16 text-center text-[var(--dn-text-secondary)]">
+              New {category.name} guides are on the way.{" "}
+              <Link href="/" className="text-[var(--dn-accent)] hover:underline">Browse the latest articles</Link>.
+            </p>
+          )}
 
           {/* Bottom Banner */}
           <div className="mt-12 flex justify-center">
