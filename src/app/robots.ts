@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/utils";
+import { BLOCKED_BOTS } from "@/lib/blocked-bots";
 
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
@@ -14,25 +15,15 @@ export default function robots(): MetadataRoute.Robots {
         // Google see unstyled, image-less pages.
         disallow: ["/admin/", "/api/"],
       },
-      // Explicitly optimize permissions for AI search engines, agents, and answer engines (AEO / GEO)
+      // AI search/answer engines that send referral visitors.
       {
-        userAgent: [
-          "GPTBot",
-          "OAI-SearchBot",
-          "ChatGPT-User",
-          "PerplexityBot",
-          "ClaudeBot",
-          "anthropic-ai",
-          "Google-Extended",
-          "Applebot-Extended",
-          "Applebot",
-          "cohere-ai",
-          "Bytespider",
-          "meta-externalagent",
-        ],
+        userAgent: ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User", "Applebot"],
         allow: "/",
         disallow: ["/admin/", "/api/"],
       },
+      // Training scrapers + SEO-tool crawlers: CPU cost, no visitors.
+      // (Also refused with a 403 in proxy.ts, since some ignore robots.txt.)
+      { userAgent: [...BLOCKED_BOTS, "Google-Extended", "Applebot-Extended"], disallow: "/" },
     ],
     // Web stories canonicalize to their articles, so they are not listed.
     sitemap: [`${siteUrl}/sitemap.xml`],

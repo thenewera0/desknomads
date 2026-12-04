@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bloggerRedirects } from "@/lib/blogger-redirects";
 import { mergeRedirects } from "@/lib/merge-redirects";
+import { isBlockedBot } from "@/lib/blocked-bots";
 
 /**
  * Blogger & Legacy Domain → DeskNomads Migration Redirect System.
@@ -57,6 +58,14 @@ function categoryFromLabel(raw: string): string {
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  // Refuse CPU-heavy, no-traffic crawlers before anything renders.
+  if (isBlockedBot(request.headers.get("user-agent"))) {
+    return new NextResponse("Crawling not permitted. See /robots.txt", {
+      status: 403,
+      headers: { "Cache-Control": "public, max-age=86400" },
+    });
+  }
+
   const to = (target: string, code: 301 | 308 = 301) =>
     NextResponse.redirect(new URL(target, request.url), code);
 

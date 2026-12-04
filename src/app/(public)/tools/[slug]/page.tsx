@@ -16,6 +16,13 @@ import type { Tool } from "@/types";
 
 export const revalidate = 3600;
 
+// Without this, Next 16 renders the route on EVERY request and ignores
+// `revalidate`. An empty list means: render each path on first visit, then
+// serve it from the ISR cache until it revalidates.
+export async function generateStaticParams() {
+  return [];
+}
+
 const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://www.desknomads.store";
 
 export async function generateMetadata({

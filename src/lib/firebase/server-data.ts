@@ -2,6 +2,7 @@
  * Server-side published-content reads via the Firebase Admin SDK.
  * Used by public Server Components (article page, sitemap, RSS feed).
  */
+import { unstable_cache } from "next/cache";
 import { adminDb } from "./admin";
 import { Timestamp, type DocumentData } from "firebase-admin/firestore";
 import type { Article, Author, Category, Tool } from "@/types";
@@ -82,6 +83,63 @@ async function hydrate(article: Article): Promise<Article> {
   return article;
 }
 
+// ─── Cached listing data ────────────────────────────────────────
+// Listing widgets (homepage, related articles, categories, tags, sitemap,
+// feed…) used to read EVERY published article in full — ~9.5 MB and ~3 s of
+// Firestore + JSON work per render, on every page. That was the bulk of the
+// site's Vercel CPU. Listings now read only card fields (~0.3 MB, ~0.2 s) and
+// share one result across requests via the Next data cache (1 h).
+
+/** Fields a card/listing/sitemap needs — never the article body. */
+const LIST_FIELDS = [
+  "title", "slug", "excerpt", "featuredImage", "authorId", "categoryId", "status",
+  "publishedAt", "readingTime", "wordCount", "seoTitle", "seoDescription", "tags",
+  "views", "isFeatured", "isTrending", "createdAt", "updatedAt",
+] as const;
+
+const LIST_TTL = 3600;
+
+/**
+ * unstable_cache needs the Next runtime; standalone scripts (tsx) don't have
+ * it, so fall back to calling the loader directly there.
+ */
+function cached<T>(loader: () => Promise<T>, key: string): () => Promise<T> {
+  const fn = unstable_cache(loader, [key], { revalidate: LIST_TTL, tags: [key.split(":")[0]] });
+  return async () => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (/incrementalCache|static generation store/i.test(String(err))) return loader();
+      throw err;
+    }
+  };
+}
+
+const getArticleList = cached(async (): Promise<Article[]> => {
+  const snap = await adminDb
+    .collection("articles")
+    .where("status", "==", "published")
+    .select(...LIST_FIELDS)
+    .get();
+  return snap.docs
+    .map((d) => docToArticle(d.id, d.data()))
+    .filter(isIndexable) // hide thin stubs + merged duplicates from all listings
+    .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
+}, "articles:list-v1");
+
+const getCategoryList = cached(async (): Promise<Category[]> => {
+  const snap = await adminDb.collection("categories").get();
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return { id: d.id, ...x, createdAt: tsToIso(x.createdAt) || "" } as Category;
+  });
+}, "categories:list-v1");
+
+const getToolList = cached(async (): Promise<Tool[]> => {
+  const snap = await adminDb.collection("tools").where("status", "==", "approved").get();
+  return snap.docs.map((d) => docToTool(d.id, d.data()));
+}, "tools:list-v1");
+
 export async function getPublishedArticleBySlug(slug: string): Promise<Article | null> {
   // Single-field equality (auto-indexed); status enforced in memory to avoid
   // requiring a composite index.
@@ -91,35 +149,21 @@ export async function getPublishedArticleBySlug(slug: string): Promise<Article |
   return hydrate(docToArticle(match.id, match.data()));
 }
 
+/** Published, indexable articles WITHOUT bodies (content is ""), newest first. */
 export async function getPublishedArticles(limitCount = 1000): Promise<Article[]> {
-  const snap = await adminDb.collection("articles").where("status", "==", "published").get();
-  return snap.docs
-    .map((d) => docToArticle(d.id, d.data()))
-    .filter(isIndexable) // hide thin stubs from all on-site listings/feeds
-    .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt))
-    .slice(0, limitCount);
+  return (await getArticleList()).slice(0, limitCount);
 }
 
 /** Published articles with their category attached (for listing widgets). */
 export async function getPublishedArticlesWithCategory(
   opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean } = {}
 ): Promise<Article[]> {
-  const [articles, catSnap] = await Promise.all([
-    getPublishedArticles(500),
-    adminDb.collection("categories").get(),
-  ]);
-  // Sanitize to plain objects (Firestore Timestamps can't cross to Client Components).
-  const toCat = (d: { id: string; data: () => DocumentData }): Category => {
-    const x = d.data();
-    return { id: d.id, ...x, createdAt: tsToIso(x.createdAt) || "" } as Category;
-  };
-  const catById = new Map(catSnap.docs.map((d) => [d.id, toCat(d)]));
-  const catBySlug = new Map(catSnap.docs.map((d) => [(d.data().slug as string) || "", toCat(d)]));
+  const [articles, categories] = await Promise.all([getPublishedArticles(500), getCategoryList()]);
+  const catById = new Map(categories.map((c) => [c.id, c]));
+  const catBySlug = new Map(categories.map((c) => [c.slug || "", c]));
 
-  let result = articles.map((a) => {
-    a.category = catById.get(a.categoryId);
-    return a;
-  });
+  // Copy: the cached list is shared between requests and must not be mutated.
+  let result = articles.map((a) => ({ ...a, category: catById.get(a.categoryId) }));
 
   if (opts.categorySlug) {
     const cat = catBySlug.get(opts.categorySlug);
@@ -175,8 +219,7 @@ function docToTool(id: string, t: DocumentData): Tool {
 }
 
 export async function getApprovedTools(limit = 50): Promise<Tool[]> {
-  const snap = await adminDb.collection("tools").where("status", "==", "approved").get();
-  const tools = snap.docs.map((d) => docToTool(d.id, d.data()));
+  const tools = [...(await getToolList())];
   tools.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || (b.rating || 0) - (a.rating || 0));
   return tools.slice(0, limit);
 }
@@ -190,8 +233,7 @@ export async function getToolBySlug(slug: string): Promise<Tool | null> {
 
 /** Slugs of all approved tools (for the sitemap). */
 export async function getToolSlugs(): Promise<string[]> {
-  const snap = await adminDb.collection("tools").where("status", "==", "approved").get();
-  return snap.docs.map((d) => (d.data().slug as string) || "").filter(Boolean);
+  return (await getToolList()).map((t) => t.slug).filter(Boolean);
 }
 
 export async function getAuthorBySlugServer(slug: string): Promise<Author | null> {
@@ -216,11 +258,6 @@ export async function getArticleCardsByTag(tagSlug: string, limit = 30): Promise
 }
 
 export async function getPublishedSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
-  const snap = await adminDb.collection("articles").where("status", "==", "published").get();
-  return snap.docs
-    .filter((d) => isIndexable(d.data())) // keep thin stubs out of the sitemap
-    .map((d) => {
-      const data = d.data();
-      return { slug: data.slug || "", updatedAt: tsToIso(data.updatedAt) || new Date().toISOString() };
-    });
+  // Same cached, body-free list (thin stubs and merged duplicates already excluded).
+  return (await getArticleList()).map((a) => ({ slug: a.slug, updatedAt: a.updatedAt }));
 }
