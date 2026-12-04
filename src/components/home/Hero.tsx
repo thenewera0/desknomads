@@ -13,11 +13,14 @@ export default function Hero() {
     reduceMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 24, filter: "blur(8px)" } as const,
-          animate: { opacity: 1, y: 0, filter: "blur(0px)" } as const,
+          // Visible from the first paint (no opacity/blur): the hero headline is
+          // the LCP element, and hiding it until hydration delays LCP and leaves
+          // a blank page for crawlers/screenshots. Only a light slide remains.
+          initial: { y: 12 } as const,
+          animate: { y: 0 } as const,
           transition: {
-            duration: 1.2,
-            delay,
+            duration: 0.8,
+            delay: delay * 0.5,
             ease,
           },
         };
