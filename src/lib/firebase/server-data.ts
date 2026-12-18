@@ -97,14 +97,18 @@ const LIST_FIELDS = [
   "views", "isFeatured", "isTrending", "createdAt", "updatedAt",
 ] as const;
 
-const LIST_TTL = 3600;
+// A page's ISR lifetime is capped by the shortest cache it reads, so article
+// pages (1 day) must read the daily copy or they'd regenerate every hour.
+const HOUR = 3600;
+const DAY = 86400;
+export type ListFreshness = "hour" | "day";
 
 /**
  * unstable_cache needs the Next runtime; standalone scripts (tsx) don't have
  * it, so fall back to calling the loader directly there.
  */
-function cached<T>(loader: () => Promise<T>, key: string): () => Promise<T> {
-  const fn = unstable_cache(loader, [key], { revalidate: LIST_TTL, tags: [key.split(":")[0]] });
+function cached<T>(loader: () => Promise<T>, key: string, ttl: number): () => Promise<T> {
+  const fn = unstable_cache(loader, [key], { revalidate: ttl, tags: [key.split(":")[0]] });
   return async () => {
     try {
       return await fn();
@@ -115,7 +119,7 @@ function cached<T>(loader: () => Promise<T>, key: string): () => Promise<T> {
   };
 }
 
-const getArticleList = cached(async (): Promise<Article[]> => {
+async function loadArticleList(): Promise<Article[]> {
   const snap = await adminDb
     .collection("articles")
     .where("status", "==", "published")
@@ -125,7 +129,13 @@ const getArticleList = cached(async (): Promise<Article[]> => {
     .map((d) => docToArticle(d.id, d.data()))
     .filter(isIndexable) // hide thin stubs + merged duplicates from all listings
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
-}, "articles:list-v1");
+}
+
+const articleLists: Record<ListFreshness, () => Promise<Article[]>> = {
+  hour: cached(loadArticleList, "articles:list-v1", HOUR),
+  day: cached(loadArticleList, "articles:list-daily-v1", DAY),
+};
+const getArticleList = (freshness: ListFreshness = "hour") => articleLists[freshness]();
 
 const getCategoryList = cached(async (): Promise<Category[]> => {
   const snap = await adminDb.collection("categories").get();
@@ -133,12 +143,12 @@ const getCategoryList = cached(async (): Promise<Category[]> => {
     const x = d.data();
     return { id: d.id, ...x, createdAt: tsToIso(x.createdAt) || "" } as Category;
   });
-}, "categories:list-v1");
+}, "categories:list-v2", DAY); // categories almost never change
 
 const getToolList = cached(async (): Promise<Tool[]> => {
   const snap = await adminDb.collection("tools").where("status", "==", "approved").get();
   return snap.docs.map((d) => docToTool(d.id, d.data()));
-}, "tools:list-v1");
+}, "tools:list-v1", HOUR);
 
 export async function getPublishedArticleBySlug(slug: string): Promise<Article | null> {
   // Single-field equality (auto-indexed); status enforced in memory to avoid
@@ -150,15 +160,15 @@ export async function getPublishedArticleBySlug(slug: string): Promise<Article |
 }
 
 /** Published, indexable articles WITHOUT bodies (content is ""), newest first. */
-export async function getPublishedArticles(limitCount = 1000): Promise<Article[]> {
-  return (await getArticleList()).slice(0, limitCount);
+export async function getPublishedArticles(limitCount = 1000, freshness: ListFreshness = "hour"): Promise<Article[]> {
+  return (await getArticleList(freshness)).slice(0, limitCount);
 }
 
 /** Published articles with their category attached (for listing widgets). */
 export async function getPublishedArticlesWithCategory(
-  opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean } = {}
+  opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean; freshness?: ListFreshness } = {}
 ): Promise<Article[]> {
-  const [articles, categories] = await Promise.all([getPublishedArticles(500), getCategoryList()]);
+  const [articles, categories] = await Promise.all([getPublishedArticles(500, opts.freshness), getCategoryList()]);
   const catById = new Map(categories.map((c) => [c.id, c]));
   const catBySlug = new Map(categories.map((c) => [c.slug || "", c]));
 
@@ -179,7 +189,7 @@ export async function getPublishedArticlesWithCategory(
 
 /** Lightweight article "cards" for listing widgets (heavy HTML stripped). */
 export async function getArticleCards(
-  opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean } = {}
+  opts: { limit?: number; categorySlug?: string; trendingOnly?: boolean; freshness?: ListFreshness } = {}
 ): Promise<Article[]> {
   const articles = await getPublishedArticlesWithCategory(opts);
   // Cards are serialized into the page payload for client components; strip
@@ -245,7 +255,7 @@ export async function getAuthorBySlugServer(slug: string): Promise<Author | null
 }
 
 export async function getArticleCardsByAuthor(authorId: string, limit = 24): Promise<Article[]> {
-  const all = await getArticleCards({ limit: 500 });
+  const all = await getArticleCards({ limit: 500, freshness: "day" });
   return all.filter((a) => a.authorId === authorId).slice(0, limit);
 }
 
@@ -253,7 +263,7 @@ export async function getArticleCardsByAuthor(authorId: string, limit = 24): Pro
 const tagSlugify = (t: string) => t.toLowerCase().trim().replace(/\s+/g, "-");
 
 export async function getArticleCardsByTag(tagSlug: string, limit = 30): Promise<Article[]> {
-  const all = await getArticleCards({ limit: 500 });
+  const all = await getArticleCards({ limit: 500, freshness: "day" });
   return all.filter((a) => (a.tags || []).some((t) => tagSlugify(t) === tagSlug)).slice(0, limit);
 }
 

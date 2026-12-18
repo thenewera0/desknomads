@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
+
+// Query strings make this route dynamic, so cache each URL on the CDN instead.
+const CDN_CACHE = { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } };
 export const revalidate = 600;
 
 /** Public list of approved directory tools for the homepage + /tools page. */
@@ -31,7 +34,7 @@ export async function GET(req: NextRequest) {
     });
     tools.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || b.rating - a.rating);
     if (featuredOnly) tools = tools.filter((t) => t.isFeatured);
-    return NextResponse.json({ success: true, tools: tools.slice(0, limit) });
+    return NextResponse.json({ success: true, tools: tools.slice(0, limit) }, CDN_CACHE);
   } catch (err) {
     console.error("Public tools fetch failed:", err);
     return NextResponse.json({ success: true, tools: [] });

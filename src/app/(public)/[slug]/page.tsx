@@ -16,7 +16,6 @@ import CopyLinkButton from "@/components/articles/CopyLinkButton";
 import AdsterraAd from "@/components/ads/AdsterraAd";
 
 const ReadingProgress = dynamic(() => import("@/components/articles/ReadingProgress"));
-const ViewTracker = dynamic(() => import("@/components/articles/ViewTracker"));
 const TableOfContents = dynamic(() => import("@/components/articles/TableOfContents"));
 const NewsletterInline = dynamic(() => import("@/components/articles/NewsletterInline"));
 import type { Article, FAQ, TOCItem } from "@/types";
@@ -355,7 +354,7 @@ export default async function ArticlePage({
   // Real related articles from the same category (exclude current); none → section hidden.
   let related: RelatedArticle[] = [];
   try {
-    const cards = await getArticleCards({ categorySlug: article.category?.slug, limit: 12 });
+    const cards = await getArticleCards({ categorySlug: article.category?.slug, limit: 12, freshness: "day" });
     related = cards
       .filter((a) => a.id !== article.id)
       .slice(0, 6)
@@ -399,7 +398,6 @@ export default async function ArticlePage({
   return (
     <>
       <ReadingProgress />
-      <ViewTracker articleId={article.id} />
 
       {/* Structured Data */}
       <script

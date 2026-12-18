@@ -5,7 +5,7 @@ import { AnimatedCategoryHeader, AnimatedArticleGrid } from "@/components/shared
 import AdsterraAd from "@/components/ads/AdsterraAd";
 import { getArticleCardsByTag } from "@/lib/firebase/server-data";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 // Without this, Next 16 renders the route on EVERY request and ignores
 // `revalidate`. An empty list means: render each path on first visit, then

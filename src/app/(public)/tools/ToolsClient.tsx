@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
@@ -168,22 +168,13 @@ function PricingBadge({ pricing }: { pricing: string }) {
   );
 }
 
-export default function ToolsDirectoryPage() {
+export default function ToolsDirectoryPage({ initialTools = [] }: { initialTools?: Partial<Tool>[] }) {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [activePricing, setActivePricing] = useState("All");
-  const [tools, setTools] = useState<Partial<Tool>[]>(allTools);
+  // Real approved directory from the server; keep the seed set if Firestore is empty.
+  const tools: Partial<Tool>[] = initialTools.length ? initialTools : allTools;
   const reduceMotion = useReducedMotion();
-
-  // Load the real approved directory; keep the seed set if Firestore is empty.
-  useEffect(() => {
-    fetch("/api/tools?limit=100")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tools?.length) setTools(d.tools);
-      })
-      .catch(() => {});
-  }, []);
 
   const filtered = tools.filter((tool) => {
     const matchesSearch =

@@ -4,7 +4,7 @@
  * The content engine used to publish a second (or third) copy of a topic with a
  * random slug suffix ("-doaj", "-bulj", …) whenever the slug already existed.
  * Those near-duplicates split rankings and look like scaled content to Google.
- * Each duplicate here is 301-redirected (proxy.ts) and kept out of the sitemap
+ * Each duplicate here is 301-redirected (next.config.ts) and kept out of the sitemap
  * and on-site listings (server-data.ts) so all signals consolidate on one URL.
  *
  * Keys and values are paths with a leading slash.

@@ -1,5 +1,10 @@
 import { Metadata } from "next";
 import ToolsClient from "./ToolsClient";
+import { getApprovedTools } from "@/lib/firebase/server-data";
+
+// Cached on the CDN; the tool list is read on the server at most once an hour
+// (previously every visitor's browser called /api/tools → a function per visit).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "AI Tools Directory | DeskNomads",
@@ -9,6 +14,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ToolsPage() {
-  return <ToolsClient />;
+export default async function ToolsPage() {
+  let tools: Awaited<ReturnType<typeof getApprovedTools>> = [];
+  try {
+    tools = (await getApprovedTools(100)).map((t) => ({ ...t, longDescription: "", screenshotUrl: "" }));
+  } catch (err) {
+    console.error("Tools directory fetch failed:", err);
+  }
+  return <ToolsClient initialTools={tools} />;
 }
