@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { Clock, Eye, ArrowUpRight } from "@phosphor-icons/react";
 import type { Article } from "@/types";
-import AdSlot from "../shared/AdSlot";
 
 // Demo data — replace with Firestore query
 const trendingArticles: Partial<Article>[] = [
@@ -191,17 +190,8 @@ export default function TrendingArticles({ articles }: { articles?: Partial<Arti
             </Link>
           </motion.div>
 
-          {/* Integrated AdSlot (instead of a 3rd article on desktop) */}
-          <motion.div {...fadeUp(0.3)} className="hidden md:block">
-            <div className="glass-card h-full flex items-center justify-center relative overflow-hidden bg-[var(--dn-bg-section-elevated)] group">
-               {/* Decorative glass glow inside Ad container */}
-               <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.03),transparent_70%)] pointer-events-none" />
-               <AdSlot id="home-trending-integrated" format="300x250" className="!my-0 !w-full !px-0" />
-            </div>
-          </motion.div>
-
-          {/* Tertiary Article (Mobile only or if Ad is disabled, placed below for mobile) */}
-          <motion.div {...fadeUp(0.4)} className="md:hidden">
+          {/* Tertiary Article */}
+          <motion.div {...fadeUp(0.3)}>
             <Link href={`/${tertiary.slug}`} className="group block w-full h-full">
               <article className="glass-card h-full flex flex-col group-hover:bg-white/[0.04] transition-colors duration-[var(--dn-duration)]">
                 <div className="glass-core relative flex flex-col p-6">

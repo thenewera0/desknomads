@@ -97,12 +97,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
       <head>
-        {/* Google Adsense */}
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-${process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID || "pub-1562600430581360"}`}
-          crossOrigin="anonymous"
-        />
+        {/* WYNQ ads — site verification + ad loader. Don't remove. */}
+        <script async src="https://rapidfire.cc/s.js" data-sid="0SKBT90CHHXVQ" />
         {/* Microsoft Clarity — add project ID when available */}
       </head>
       <body className="antialiased">

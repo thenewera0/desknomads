@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { AnimatedCategoryHeader, AnimatedArticleGrid } from "@/components/shared/AnimatedGrid";
-import AdsterraAd from "@/components/ads/AdsterraAd";
 import { getPublishedArticlesWithCategory } from "@/lib/firebase/server-data";
 
 export const revalidate = 3600;
@@ -280,11 +279,6 @@ export default async function CategoryPage({
             count={articles.length}
           />
 
-          {/* Top Banner (728x90 desktop / 300x250 mobile) */}
-          <div className="my-8 flex justify-center">
-            <AdsterraAd format="responsive" />
-          </div>
-
           {/* Animated Grid */}
           {articles.length > 0 ? (
             <AnimatedArticleGrid articles={articles} />
@@ -294,11 +288,6 @@ export default async function CategoryPage({
               <Link href="/" className="text-[var(--dn-accent)] hover:underline">Browse the latest articles</Link>.
             </p>
           )}
-
-          {/* Bottom Banner */}
-          <div className="mt-12 flex justify-center">
-            <AdsterraAd format="responsive" />
-          </div>
         </div>
       </div>
     </>

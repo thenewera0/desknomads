@@ -12,7 +12,6 @@ import {
   CheckCircle,
 } from "@phosphor-icons/react";
 import type { Tool } from "@/types";
-import AdSlot from "../shared/AdSlot";
 
 // Demo data — replace with Firestore query
 const demoTools: Partial<Tool>[] = [
@@ -313,7 +312,7 @@ export default function TrendingTools({ tools }: { tools?: Partial<Tool>[] }) {
 
         {/* Tools Grid + Integrated Ad */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {filtered.slice(0, 5).map((tool, i) => (
+          {filtered.slice(0, 6).map((tool, i) => (
             <ToolCard
               key={tool.id}
               tool={tool}
@@ -321,16 +320,6 @@ export default function TrendingTools({ tools }: { tools?: Partial<Tool>[] }) {
               reduceMotion={!!reduceMotion}
             />
           ))}
-
-          {/* Integrated AdSlot filling the 6th spot */}
-          <motion.div {...fadeUp(0.3)} className="h-full min-h-[160px]">
-             <div className="glass-card h-full flex items-center justify-center relative overflow-hidden bg-[var(--dn-bg-section-elevated)] group">
-               <div className="glass-core flex items-center justify-center relative">
-                 <div className="absolute -inset-10 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.02),transparent_70%)] pointer-events-none" />
-                 <AdSlot id="home-tools-integrated" format="300x250" className="!my-0 !w-full !px-0" />
-               </div>
-             </div>
-          </motion.div>
         </div>
 
         {/* Mobile CTA */}

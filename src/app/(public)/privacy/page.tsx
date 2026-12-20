@@ -55,7 +55,7 @@ export default function PrivacyPage() {
             <li>To deliver weekly newsletter updates, guides, and customized search results.</li>
             <li>To moderate and display comments and submissions inside our platform.</li>
             <li>To detect and prevent fraudulent activities or spam.</li>
-            <li>To serve relevant advertisements through networks like Google AdSense.</li>
+            <li>To serve relevant advertisements through our third-party advertising partners.</li>
           </ul>
 
           <h2>3. Data Storage & Security</h2>
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
 
           <h2>4. Third-Party Integrations</h2>
           <p>
-            DeskNomads integrates third-party services like Google Analytics (to monitor site usage), Google AdSense (to display advertising), and Firebase Auth/Firestore (for core platform databases). These partners follow their own policies regarding cookie usage and tracking data.
+            DeskNomads integrates third-party services like Google Analytics (to monitor site usage), third-party advertising partners (to display advertising), and Firebase Auth/Firestore (for core platform databases). These partners follow their own policies regarding cookie usage and tracking data.
           </p>
 
           <h2>5. Your Rights</h2>

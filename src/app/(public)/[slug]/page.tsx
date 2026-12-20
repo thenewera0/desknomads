@@ -13,7 +13,6 @@ import dynamic from "next/dynamic";
 import ArticleContent from "@/components/articles/ArticleContent";
 import RelatedArticles, { type RelatedArticle } from "@/components/articles/RelatedArticles";
 import CopyLinkButton from "@/components/articles/CopyLinkButton";
-import AdsterraAd from "@/components/ads/AdsterraAd";
 
 const ReadingProgress = dynamic(() => import("@/components/articles/ReadingProgress"));
 const TableOfContents = dynamic(() => import("@/components/articles/TableOfContents"));
@@ -540,9 +539,6 @@ export default async function ArticlePage({
             <div className="lg:col-span-6">
               <ArticleContent html={article.content} />
 
-              {/* In-Article Bottom Banner: Near End of Article */}
-              <AdsterraAd format="300x250" className="my-10" />
-
               {/* FAQ Section */}
               {article.faqs.length > 0 && (
                 <section className="mt-12 pt-8 border-t border-white/[0.06]">
@@ -617,17 +613,8 @@ export default async function ArticlePage({
               <NewsletterInline />
             </div>
 
-            {/* Right Sidebar (desktop sticky skyscraper ad) */}
-            <aside className="hidden lg:block lg:col-span-3">
-              <div className="sticky top-24 flex flex-col items-center">
-                <AdsterraAd format="160x600" className="!my-0" label="Sponsor" />
-              </div>
-            </aside>
-          </div>
-
-          {/* Pre-Related Articles Banner */}
-          <div className="w-full flex justify-center my-12">
-            <AdsterraAd format="responsive" className="!my-0" />
+            {/* Right column kept empty so the article stays centred. */}
+            <aside className="hidden lg:block lg:col-span-3" aria-hidden="true" />
           </div>
 
           {/* Related Articles */}
