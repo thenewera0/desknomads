@@ -1,7 +1,7 @@
 /**
  * In-article ad placeholders.
  *
- * The site moved from AdSense/Adsterra to WYNQ (one script in the root layout
+ * The site moved from AdSense/Adsterra to the Adcash Autotag (one script in the root layout
  * that places ads itself), so articles no longer carry ad markup. Older
  * articles still contain AdSense `<div class="dn-in-article-ad">` blocks;
  * they are stripped at render time and whenever an article is rewritten.

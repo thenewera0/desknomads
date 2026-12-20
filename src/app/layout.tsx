@@ -97,8 +97,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
       <head>
-        {/* WYNQ ads — site verification + ad loader. Don't remove. */}
-        <script async src="https://rapidfire.cc/s.js" data-sid="0SKBT90CHHXVQ" />
+        {/* Adcash Autotag (auto ads). Library first, then the zone tag — the
+            tag calls aclib synchronously, so the library must not be async. */}
+        <script id="aclib" type="text/javascript" src="https://acscdn.com/script/aclib.js" />
+        <script
+          type="text/javascript"
+          dangerouslySetInnerHTML={{ __html: `aclib.runAutoTag({ zoneId: 'mulceihjig' });` }}
+        />
         {/* Microsoft Clarity — add project ID when available */}
       </head>
       <body className="antialiased">
